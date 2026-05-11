@@ -418,8 +418,11 @@ func (o *OperationV3) ParseParamComment(commentLine string, astFile *ast.File) e
 			}
 
 			for name, item := range schema.Spec.Properties {
+				if item == nil || item.Spec == nil {
+					continue
+				}
 				prop := item.Spec
-				if len(*prop.Type) == 0 {
+				if prop.Type == nil || len(*prop.Type) == 0 {
 					continue
 				}
 
@@ -427,7 +430,10 @@ func (o *OperationV3) ParseParamComment(commentLine string, astFile *ast.File) e
 
 				switch {
 				case (*prop.Type)[0] == ARRAY &&
+					prop.Items != nil &&
 					prop.Items.Schema != nil &&
+					prop.Items.Schema.Spec != nil &&
+					prop.Items.Schema.Spec.Type != nil &&
 					len(*prop.Items.Schema.Spec.Type) > 0 &&
 					IsSimplePrimitiveType((*prop.Items.Schema.Spec.Type)[0]):
 
