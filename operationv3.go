@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -417,7 +418,15 @@ func (o *OperationV3) ParseParamComment(commentLine string, astFile *ast.File) e
 				return nil
 			}
 
-			for name, item := range schema.Spec.Properties {
+			// Iterate in a stable order so the generated parameters do not change between runs.
+			names := make([]string, 0, len(schema.Spec.Properties))
+			for name := range schema.Spec.Properties {
+				names = append(names, name)
+			}
+			sort.Strings(names)
+
+			for _, name := range names {
+				item := schema.Spec.Properties[name]
 				if item == nil || item.Spec == nil {
 					continue
 				}

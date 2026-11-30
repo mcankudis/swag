@@ -959,6 +959,45 @@ func TestOperation_ParseParamCommentV3(t *testing.T) {
 		assert.True(t, t2Found, "results should contain t2")
 	})
 
+	t.Run("struct queries are sorted by name", func(t *testing.T) {
+		t.Parallel()
+
+		// Declared out of alphabetical order on purpose; the generated
+		// parameters must not depend on map iteration order.
+		fieldNames := []string{"Hotel", "Echo", "Alpha", "Golf", "Charlie", "Foxtrot", "Bravo", "Delta"}
+		fields := make([]*ast.Field, 0, len(fieldNames))
+		for _, name := range fieldNames {
+			fields = append(fields, &ast.Field{
+				Names: []*ast.Ident{{Name: name}},
+				Type:  ast.NewIdent("string"),
+			})
+		}
+
+		expected := []string{"alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"}
+
+		for i := 0; i < 20; i++ {
+			parser := New()
+			parser.packages.uniqueDefinitions["main.Object"] = &TypeSpecDef{
+				File: &ast.File{Name: &ast.Ident{Name: "test"}},
+				TypeSpec: &ast.TypeSpec{
+					Name: &ast.Ident{Name: "Object"},
+					Type: &ast.StructType{Fields: &ast.FieldList{List: fields}},
+				},
+			}
+
+			o := NewOperationV3(parser)
+			err := o.ParseComment(`@Param some_object query main.Object true "Some Object"`, nil)
+			require.NoError(t, err)
+
+			names := make([]string, 0, len(o.Parameters))
+			for _, param := range o.Parameters {
+				names = append(names, param.Spec.Spec.Name)
+			}
+
+			require.Equal(t, expected, names)
+		}
+	})
+
 	t.Run("struct headers", func(t *testing.T) {
 		t.Parallel()
 		parser := New()
